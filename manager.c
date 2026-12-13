@@ -275,7 +275,7 @@ void allocator_sorted_list_deallocate(void *buffer, void *to_deallocate) {
     context = (allocator_context)buffer;
     block = (allocator_block)to_deallocate;
 
-    if (to_deallocate < (char *)context + get_sorted_list_allocator_meta_size() + get_ancillary_block_meta_size() || to_deallocate > (char *)context + get_sorted_list_allocator_meta_size() + *get_sorted_list_allocator_full_size(context)) {
+    if ((char *)to_deallocate < (char *)context + get_sorted_list_allocator_meta_size() + get_ancillary_block_meta_size() || (char *)to_deallocate > (char *)context + get_sorted_list_allocator_meta_size() + *get_sorted_list_allocator_full_size(context)) {
         return;
     }
 

@@ -3,14 +3,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include "manager.h"
+#include "atd.h"
 
-static void dump_callback(allocator_context const manager,
+static void dump_callback(allocator_context const *manager,
                           void const *block_local_address_shift,
                           size_t block_size,
                           allocator_block_state block_state) {
     (void)manager;
-    printf("[%p|%zu] %s\n",
-           block_local_address_shift,
+    printf("[0x%zx|%zu] %s\n",
+           (size_t)block_local_address_shift,
            block_size,
            block_state == ALLOCATOR_BLOCK_STATE_OCCUPIED ? "occupied" : "ancillary");
 }
@@ -29,9 +30,10 @@ int main(int argc, char **argv) {
     allocator_block array_block;
     size_t available_space;
     allocator_fit_mode fit_mode;
+    linkedList list;
 
-    if (argc != 3) {
-        printf("usage: %s <memory_size> <first|best|worst>\n", argv[0]);
+    if (argc != 4) {
+        printf("usage: %s <memory_size> <first|best|worst> <filepath>\n", argv[0]);
         return 1;
     }
 
@@ -73,12 +75,48 @@ int main(int argc, char **argv) {
     }
     fill_primes((int *)array_block);
 
-    allocator_dump(context, dump_callback);
 
+    list_init(&list, context);
+    FILE *file = fopen(argv[3], "r");
+    if (!file) {
+        printf("cannot open file: %s\n", argv[3]);
+        list_deinit(&list);
+        allocator_deinit(&context);
+        return 5;
+    }
+
+    char line[256];
+    char command[16];
+    unsigned int id;
+    char name[32];
+    char surname[32];
+    char birthday[32];
+
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (sscanf(line, "%15s", command) != 1) {
+            continue;
+        }
+
+        if (strcmp(command, "add") == 0) {
+            if (sscanf(line, "%*s %u %31s %31s %31s", &id, name, surname, birthday) == 4) {
+                list_push_back(&list, id, name, surname, birthday);
+            }
+        } else if (strcmp(command, "remove") == 0) {
+            if (sscanf(line, "%*s %u", &id) == 1) {
+                list_remove_by_id(&list, id);
+            }
+        }
+    }
+
+    fclose(file);
+
+    allocator_dump(context, dump_callback);
+    list_print(&list);
+    list_sort_by_age(&list);
+
+    list_deinit(&list);
     allocator_free(context, &string_block);
     allocator_free(context, &array_block);
-    allocator_dump(context, dump_callback);
-
     allocator_deinit(&context);
 
     return 0;

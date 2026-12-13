@@ -1,0 +1,9 @@
+add 1 Ivan Ivanov 10.05.1995
+add 2 Petr Petrov 20.08.1998
+add 3 Anna Smirnova 15.01.2000
+add 4 Oleg Sidorov 03.11.1992
+add 5 Elena Volkova 12.04.2001
+remove 1
+remove 2
+remove 4
+add 6 Dmitriy Orlov 25.09.1997
